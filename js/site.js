@@ -31,6 +31,16 @@ function labelThemeButton(btn) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  // A "back to top" button on every page, shown once the reader has scrolled down a way.
+  var topBtn = document.createElement("button");
+  topBtn.type = "button";
+  topBtn.className = "btn to-top";
+  topBtn.textContent = "↑ Back to top";
+  topBtn.hidden = true;
+  topBtn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  document.body.appendChild(topBtn);
+  window.addEventListener("scroll", function () { topBtn.hidden = window.scrollY < 800; }, { passive: true });
+
   var btn = document.querySelector(".theme-toggle");
   if (btn) {
     labelThemeButton(btn);
@@ -313,6 +323,26 @@ function monthLinks(d) {
   }).join(" &middot; ") + "</p>";
 }
 
+// Books arranged by part (a notebook used by several people, say) can give
+// each day a "section" name. The first day of each section gets an id, and
+// a row of links to them goes at the top, like the month links.
+function sectionIds(d) {
+  var ids = [], names = [];
+  d.days.forEach(function (x, i) {
+    if (x.section && (i === 0 || d.days[i - 1].section !== x.section)) {
+      names.push(x.section);
+      ids[i] = "section-" + names.length;
+    }
+  });
+  return { ids: ids, names: names };
+}
+function sectionLinks(s) {
+  if (!s.names.length) return "";
+  return '<p class="months">' + s.names.map(function (n, i) {
+    return '<a href="#section-' + (i + 1) + '">' + esc(n) + "</a>";
+  }).join(" &middot; ") + "</p>";
+}
+
 // A drawn cover.
 function bookCover(d) {
   var label = esc(d.year) + "<br>" + (kindOf(d) === "notebook" ? "Notebook" : "Diary");
@@ -447,9 +477,10 @@ function initEntry() {
   var hasPhotos = coverPhotos.length > 0;
   // Page photos, in page order, so the viewer can slide from one page to the next.
   var pagePhotos = d.days.map(function (x) {
-    if (x.photo && !x.photo.caption) x.photo.caption = x.heading;
+    if (x.photo && !x.photo.caption) x.photo.caption = x.heading || x.section || "";
     return x.photo && x.photo.src ? x.photo : null;
   }).filter(Boolean);
+  var sections = sectionIds(d);
 
   box.innerHTML =
     '<div class="entry-head">' + (hasPhotos ? photoThumb(coverPhotos, d.title) : bookCover(d)) + "<div>" +
@@ -466,21 +497,23 @@ function initEntry() {
     contextBox(d) +
     '<div class="tags">' + d.tags.map(function (t) { return tagLink(t, d); }).join("") + "</div>" +
     monthLinks(d) +
+    sectionLinks(sections) +
     '<div class="page-sheet">' +
     d.days.map(function (x, i) {
+      var head = sections.ids[i] ? '<h3 class="section-head" id="' + sections.ids[i] + '">' + esc(x.section) + "</h3>" : "";
       var month = monthOf(x);
       var first = month && (i === 0 || monthOf(d.days[i - 1]) !== month);
-      var text = "<h3>" + esc(x.heading) + "</h3><p>" + textToHtml(x.text) + "</p>";
+      var text = (x.heading ? "<h3>" + esc(x.heading) + "</h3>" : "") + "<p>" + textToHtml(x.text) + "</p>";
       if (x.photo && !x.photo.src) {
         text = '<div class="page-photo empty" aria-hidden="true"><span>Photo to come</span></div>' +
           '<div class="day-text">' + text + "</div>";
       } else if (x.photo) {
         // The photo of this page, side by side with its transcription.
-        text = '<button type="button" class="page-photo" data-page="' + pagePhotos.indexOf(x.photo) + '" aria-label="Look closer at the photo of ' + esc(x.heading) + '">' +
-          '<img src="' + esc(x.photo.src) + '" alt="' + esc(x.photo.alt || "Photo of the page for " + x.heading) + '" loading="lazy"></button>' +
+        text = '<button type="button" class="page-photo" data-page="' + pagePhotos.indexOf(x.photo) + '" aria-label="Look closer at the photo of ' + esc(x.heading || x.section || "this page") + '">' +
+          '<img src="' + esc(x.photo.src) + '" alt="' + esc(x.photo.alt || "Photo of the page for " + (x.heading || x.section || "this page")) + '" loading="lazy"></button>' +
           '<div class="day-text">' + text + "</div>";
       }
-      return '<div class="day' + (x.photo ? " has-photo" : "") + '"' + (first ? ' id="month-' + month + '"' : "") + ">" + text + "</div>";
+      return head + '<div class="day' + (x.photo ? " has-photo" : "") + '"' + (first ? ' id="month-' + month + '"' : "") + ">" + text + "</div>";
     }).join("") +
     "</div>" +
     '<p class="small">Names, places and dates may have been changed to protect the people in the book. Spelling and punctuation are kept as written.</p>' +

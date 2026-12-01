@@ -377,6 +377,17 @@ table.facts th {
 .context table.facts { margin-top: 10px; }
 
 .months { font-family: "Courier New", Courier, monospace; font-size: 14px; line-height: 1.8; }
+.section-head {
+  margin: 32px 0 0;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 1px dashed var(--rule);
+}
+.page-sheet > .section-head:first-child { margin-top: 0; }
+.to-top { position: fixed; right: 16px; bottom: 16px; z-index: 5; font-size: 13px; }
+.to-top[hidden] { display: none; }
+@media print { .to-top { display: none; } }
 
 .context summary {
   font-family: "Courier New", Courier, monospace;
