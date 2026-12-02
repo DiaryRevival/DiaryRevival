@@ -147,7 +147,7 @@ window.DIARIES = [
         heading: "Page 4",
         photo: { src: "img/speakers-notebook-1925/page-04.jpg" },
         text:
-          "St Barnabas Hall 9 o'clock\nWestbury Terrace No 9 Bus\n\nLiberty\nEternity\nEquality\nUnity is Strength",
+          "St Michaels Hall 9 o'clock\nBarnes Terrace No 9 Bus\n\nLiberty\nEternity\nEquality\nUnity is Strength",
       },
       {
         heading: "Page 6",
